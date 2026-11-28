@@ -1,16 +1,9 @@
-@file:OptIn(InternalComposeUiApi::class)
-
 package io.github.bigboyapps.kmpdf
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.InternalComposeUiApi
-import androidx.compose.ui.graphics.asComposeCanvas
-import androidx.compose.ui.platform.PlatformContext
-import androidx.compose.ui.scene.CanvasLayersComposeScene
-import androidx.compose.ui.semantics.SemanticsOwner
+import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import org.jetbrains.skia.Bitmap
@@ -18,7 +11,6 @@ import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.Surface
 import kotlin.time.Duration
 
 /** A page rendered with Skia. The caller owns [image] and must close it. */
@@ -27,9 +19,8 @@ internal class SkiaRenderedPage(val image: Image, val textLines: List<PageTextLi
 /**
  * Renders a page offscreen with Skia, producing frames until its content is ready, and collects its text.
  *
- * This builds the scene the same way Compose's ImageComposeScene does, but with a platform context that
- * reports the scene's semantics tree, which is where each Text's layout comes from. That hook is an
- * internal Compose API, so the text layer is tied to the Compose Multiplatform version KmPDF is built with.
+ * The page is rendered with Compose's [ImageComposeScene], which also reports the scene's semantics tree.
+ * That tree is where each Text's layout comes from.
  *
  * @throws PdfContentTimeoutException when [PdfContentLoading] is still true after [contentTimeout].
  */
@@ -42,30 +33,12 @@ internal suspend fun renderPageImage(
     collectText: Boolean = true
 ): SkiaRenderedPage {
     val tracker = PdfContentTracker()
-    val semanticsOwners = mutableListOf<SemanticsOwner>()
-    val platformContext = object : PlatformContext by PlatformContext.Empty {
-        override val semanticsOwnerListener = object : PlatformContext.SemanticsOwnerListener {
-            override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) {
-                semanticsOwners += semanticsOwner
-            }
-
-            override fun onSemanticsOwnerRemoved(semanticsOwner: SemanticsOwner) {
-                semanticsOwners -= semanticsOwner
-            }
-
-            override fun onSemanticsChange(semanticsOwner: SemanticsOwner) = Unit
-
-            override fun onLayoutChange(semanticsOwner: SemanticsOwner, semanticsNodeId: Int) = Unit
-        }
-    }
-    val scene = CanvasLayersComposeScene(
+    val scene = ImageComposeScene(
+        width = widthPx,
+        height = heightPx,
         density = density,
-        size = IntSize(widthPx, heightPx),
-        coroutineContext = Dispatchers.Unconfined,
-        platformContext = platformContext,
-        invalidate = {}
+        coroutineContext = Dispatchers.Unconfined
     )
-    val surface = Surface.makeRasterN32Premul(widthPx, heightPx)
     try {
         scene.setContent {
             CompositionLocalProvider(LocalPdfContentTracker provides tracker) {
@@ -73,25 +46,23 @@ internal suspend fun renderPageImage(
             }
         }
 
-        fun renderFrame(frameTimeNanos: Long): Image {
-            surface.canvas.clear(org.jetbrains.skia.Color.TRANSPARENT)
-            scene.render(surface.canvas.asComposeCanvas(), frameTimeNanos)
-            return surface.makeImageSnapshot()
-        }
-
         val readiness = PageReadiness(contentTimeout)
         var frameTimeNanos = 0L
-        var image = renderFrame(frameTimeNanos)
+        var image = scene.render(frameTimeNanos)
         try {
             while (readiness.needsAnotherFrame(tracker.isLoading, scene.hasInvalidations())) {
                 // Let effects, animations, and asynchronous loading make progress before the next frame
                 delay(FRAME_DELAY_MS)
                 frameTimeNanos += FRAME_NANOS
-                val next = renderFrame(frameTimeNanos)
+                val next = scene.render(frameTimeNanos)
                 image.close()
                 image = next
             }
-            val textLines = if (collectText) semanticsOwners.flatMap { it.pageTextLines(widthPx, heightPx) } else emptyList()
+            val textLines = if (collectText) {
+                scene.semanticsOwners.flatMap { it.pageTextLines(widthPx, heightPx) }
+            } else {
+                emptyList()
+            }
             return SkiaRenderedPage(image, textLines)
         } catch (e: Throwable) {
             image.close()
@@ -99,7 +70,6 @@ internal suspend fun renderPageImage(
         }
     } finally {
         scene.close()
-        surface.close()
     }
 }
 

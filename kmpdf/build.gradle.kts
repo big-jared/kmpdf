@@ -1,4 +1,3 @@
-import com.vanniktech.maven.publish.SonatypeHost
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 
@@ -8,7 +7,7 @@ plugins {
     alias(libs.plugins.compose)
     alias(libs.plugins.android.library)
     alias(libs.plugins.dokka)
-    id("com.vanniktech.maven.publish") version "0.28.0"
+    id("com.vanniktech.maven.publish") version "0.35.0"
 }
 
 val libraryVersion = "1.3.0"
@@ -63,7 +62,7 @@ mavenPublishing {
         }
     }
 
-    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
+    publishToMavenCentral()
     signAllPublications()
 }
 
@@ -77,7 +76,6 @@ kotlin {
             group("skiko") {
                 withJvm()
                 group("ios") {
-                    withIosX64()
                     withIosArm64()
                     withIosSimulatorArm64()
                 }
@@ -97,7 +95,6 @@ kotlin {
     jvm()
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach {
@@ -109,6 +106,8 @@ kotlin {
 
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
+        // Compose 1.12 only loads the Skia runtime for browser tests when the target has an executable to bundle
+        binaries.executable()
         browser {
             testTask {
                 useKarma {
@@ -165,9 +164,15 @@ kotlin {
     }
 }
 
+// PdfConformanceTest leaves its PDFs here for CI to check with qpdf. As a declared output, they come back
+// with the test results when the task is restored from the build cache instead of run.
+tasks.matching { it.name == "jvmTest" }.configureEach {
+    outputs.dir(layout.buildDirectory.dir("validation-pdfs"))
+}
+
 android {
     namespace = "io.github.bigboyapps.kmpdf"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

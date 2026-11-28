@@ -2,7 +2,7 @@
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.big-jared/kmpdf.svg)](https://central.sonatype.com/artifact/io.github.big-jared/kmpdf)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Kotlin](https://img.shields.io/badge/kotlin-2.2.21-blue.svg?logo=kotlin)](http://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/kotlin-2.3.20-blue.svg?logo=kotlin)](http://kotlinlang.org)
 
 Generate PDF documents from Compose UI on Android, iOS, Desktop, and Web.
 
@@ -18,7 +18,7 @@ Generate PDF documents from Compose UI on Android, iOS, Desktop, and Web.
 | Platform | Status | Notes |
 |----------|--------|-------|
 | Android | ✅ Supported | API 26+ (Android 8.0+) |
-| iOS | ✅ Supported | iOS 14.0+ (iosArm64, iosX64, iosSimulatorArm64) |
+| iOS | ✅ Supported | iOS 14.0+ (iosArm64, iosSimulatorArm64) |
 | Desktop (JVM) | ✅ Supported | JVM 17+ (macOS, Windows, Linux) |
 | Web (WASM) | ✅ Supported | Browsers with WebAssembly GC (Chrome 119+, Firefox 120+, Safari 18.2+) |
 
@@ -287,7 +287,7 @@ Text comes from `Text` and `BasicText` (anything that exposes its text layout to
 
 - **Pages are images with a text layer.** Text can be selected and searched, but it isn't vector text: it doesn't stay sharp at very high zoom, and each page is stored as an image, so files are larger than a PDF written with fonts.
 - **Right-to-left text is extracted in logical order.** Copying Arabic or Hebrew gives the right text, but some viewers show it reversed when searching or extracting it.
-- **Compose version.** On Desktop, iOS, and Web, the text layer reads the page's semantics through an internal Compose API, so KmPDF is tied to the Compose Multiplatform version it's built with (1.9.x). A newer Compose version may need a KmPDF update.
+- **Compose version.** KmPDF 1.4.0 and later need Compose Multiplatform 1.12 or newer, and no longer support Intel iOS simulators (iosX64), which Compose 1.12 dropped. Apps on Compose 1.9 can stay on KmPDF 1.3.0.
 - **No automatic splitting inside a composable.** `pages()` paginates a list of items; a single composable taller than a page is clipped (or use `PageSize.wrapHeight`).
 
 ## Testing
@@ -309,9 +309,9 @@ checks that generating the same document twice produces byte-for-byte identical 
 
 ## Requirements
 
-- Kotlin 2.2.21+
-- Compose Multiplatform 1.9.x
-- Android: minSdk 26
+- Kotlin 2.3.20+
+- Compose Multiplatform 1.12+
+- Android: minSdk 26, compileSdk 37, and Android Gradle Plugin 9.1+ (Compose 1.12 needs both)
 - iOS: iOS 14.0+
 - Desktop: JVM 17+
 - Web: a browser with WebAssembly GC support
