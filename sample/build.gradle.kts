@@ -13,7 +13,6 @@ kotlin {
     jvm()
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach {
@@ -75,7 +74,7 @@ compose.desktop {
 
 android {
     namespace = "io.github.bigboyapps.kmpdf.sample"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.bigboyapps.kmpdf.sample"

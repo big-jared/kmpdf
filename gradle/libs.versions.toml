@@ -1,8 +1,8 @@
 [versions]
 
-kotlin = "2.2.21"
-compose = "1.9.2"
-agp = "8.12.2"
+kotlin = "2.3.20"
+compose = "1.12.0"
+agp = "9.4.0"
 androidx-activityCompose = "1.11.0"
 androidx-core = "1.17.0"
 androidx-test-core = "1.7.0"
@@ -13,7 +13,7 @@ kotlinx-browser = "0.5.0"
 kotlinx-coroutines = "1.10.2"
 kotlinx-datetime = "0.7.1"
 pdfbox = "3.0.3"
-detekt = "1.23.7"
+detekt = "1.23.8"
 dokka = "2.0.0"
 binary-compatibility-validator = "0.17.0"
 
