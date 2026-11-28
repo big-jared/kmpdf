@@ -164,6 +164,12 @@ kotlin {
     }
 }
 
+// PdfConformanceTest leaves its PDFs here for CI to check with qpdf. As a declared output, they come back
+// with the test results when the task is restored from the build cache instead of run.
+tasks.matching { it.name == "jvmTest" }.configureEach {
+    outputs.dir(layout.buildDirectory.dir("validation-pdfs"))
+}
+
 android {
     namespace = "io.github.bigboyapps.kmpdf"
     compileSdk = 37
